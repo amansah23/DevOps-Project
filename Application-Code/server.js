@@ -10,6 +10,8 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+const PORT = process.env.PORT || 3000;
+
 const mongoUri = process.env.MONGODB_URI || process.env.MONGO_URI;
 if (!mongoUri) {
   console.error('Missing MongoDB connection string. Set MONGODB_URI in .env or environment variables.');
@@ -24,6 +26,10 @@ client.connect()
     db = client.db('clipvault');
     bucket = new GridFSBucket(db, { bucketName: 'uploads' });
     console.log(`✅ Worker ${process.pid} connected to MongoDB Atlas with GridFS`);
+   
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`ClipVault running on port ${PORT}`);
+    });
 
     const metadataCollection = db.collection('metadata');
     const collections = await db.listCollections({ name: 'metadata' }).toArray();
@@ -50,8 +56,8 @@ client.connect()
     console.error('MongoDB connection failed', err);
     process.exit(1);
   });
-  
-  
+
+
 
 // Serve frontend static files
 app.use(express.static(path.join(__dirname, 'public')));
@@ -108,7 +114,7 @@ app.post('/api/send', upload.array('file'), async (req, res) => {
     maxReceivers: receiverLimit,
     receiverCount: 0
   });
-  
+
 
 
   res.json({ success: true, message: 'Sent successfully!', code });
@@ -141,9 +147,9 @@ app.get('/api/receive/:code', async (req, res) => {
 app.get('/api/file/:id', async (req, res) => {
   try {
     const fileId = new ObjectId(req.params.id);
-    
+
     const files = await bucket.find({ _id: fileId }).toArray();
-    
+
     if (!files || files.length === 0) {
       return res.status(404).json({ error: 'File not found' });
     }
@@ -167,12 +173,17 @@ app.get('/', (req, res) => {
 });
 
 app.get("/health", (req, res) => {
+    if (!db || !bucket) {
+        return res.status(503).json({
+            status: "DOWN",
+            application: "ClipVault"
+        });
+    }
+
     res.status(200).json({
         status: "UP",
         application: "ClipVault"
     });
 });
-
 // Start server
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
+
