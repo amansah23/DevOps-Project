@@ -122,6 +122,15 @@ resource "aws_security_group" "monitor_sg" {
     cidr_blocks = [var.my_ip]
   }
 
+  # SSH from Ansible control node
+    ingress {
+    description     = "SSH from monitoring server for Ansible"
+    from_port       = 22
+    to_port         = 22
+    protocol        = "tcp"
+    security_groups = [aws_security_group.monitor_sg.id]
+    }
+    
   # Nagios dashboard
   ingress {
     description = "Nagios dashboard from my IP"
