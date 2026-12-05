@@ -29,3 +29,20 @@ build/
 .vscode/*
 .DS_Store
 Thumbs.db
+
+
+# SSH private keys
+*.pem
+*.pub
+clipvault-devops
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+terraform.tfvars
+crash.log
+
+# Sensitive credentials
+.aws/
