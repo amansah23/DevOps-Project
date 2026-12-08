@@ -64,7 +64,7 @@ resource "aws_security_group" "app_sg" {
   description = "Firewall for ClipVault application"
   vpc_id      = data.aws_vpc.default.id
 
-  # SSH - only your IP
+  # SSH from your IP
   ingress {
     description = "SSH from my IP"
     from_port   = 22
@@ -80,6 +80,15 @@ resource "aws_security_group" "app_sg" {
     to_port     = 80
     protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  # SSH from monitoring server for Ansible
+  ingress {
+    description     = "SSH from monitoring server"
+    from_port       = 22
+    to_port         = 22
+    protocol        = "tcp"
+    security_groups = [aws_security_group.monitor_sg.id]
   }
 
   # Node.js health check - monitoring server only
@@ -113,7 +122,7 @@ resource "aws_security_group" "monitor_sg" {
   description = "Firewall for Nagios monitoring server"
   vpc_id      = data.aws_vpc.default.id
 
-  # SSH access
+  # SSH access from your IP
   ingress {
     description = "SSH from my IP"
     from_port   = 22
@@ -122,16 +131,7 @@ resource "aws_security_group" "monitor_sg" {
     cidr_blocks = [var.my_ip]
   }
 
-  # SSH from Ansible control node
-    ingress {
-    description     = "SSH from monitoring server for Ansible"
-    from_port       = 22
-    to_port         = 22
-    protocol        = "tcp"
-    security_groups = [aws_security_group.monitor_sg.id]
-    }
-    
-  # Nagios dashboard
+  # Nagios dashboard access from your IP
   ingress {
     description = "Nagios dashboard from my IP"
     from_port   = 80
